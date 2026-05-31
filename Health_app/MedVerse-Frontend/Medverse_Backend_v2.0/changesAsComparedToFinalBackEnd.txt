@@ -1,0 +1,194 @@
+Medverse_Backend_v2.0 changes compared to Medverse_FinalBackend
+Generated: 2026-05-21
+
+Folder structure
+----------------
+Medverse_Backend_v2.0/
+  pom.xml
+  mvnw
+  mvnw.cmd
+  src/
+    main/
+      java/com/tcs/medverse/
+        config/
+        controller/
+        dto/
+        entity/
+        enums/
+        exception/
+        repository/
+        security/
+        service/
+        util/
+      resources/
+        application.properties
+        application-local.properties
+    test/
+      java/com/tcs/medverse/
+        integration/
+        service/
+      resources/
+
+Changed/new files
+-----------------
+1. src/main/java/com/tcs/medverse/entity/SupportTicket.java
+2. src/main/java/com/tcs/medverse/dto/SupportTicketCreateRequest.java
+3. src/main/java/com/tcs/medverse/dto/SupportTicketResponse.java
+4. src/main/java/com/tcs/medverse/repository/SupportTicketRepository.java
+5. src/main/java/com/tcs/medverse/service/SupportTicketService.java
+6. src/main/java/com/tcs/medverse/controller/SupportTicketController.java
+7. src/main/java/com/tcs/medverse/service/AdminService.java
+8. src/main/java/com/tcs/medverse/controller/AdminController.java
+
+API additions
+-------------
+POST /api/v1/support/tickets
+  Creates a support concern from Patient/Doctor Help & Support.
+
+GET /api/v1/admin/support-tickets?status=all|OPEN|RESOLVED
+  Returns support concerns for the admin dashboard queue.
+
+Admin dashboard compatibility
+-----------------------------
+AdminService.getDashboardStats now places the open support ticket count in the existing
+DashboardStatsDto.pendingCases slot. This keeps the DTO constructor unchanged for older
+admin clients while allowing the admin dashboard to display incoming support concerns.
+
+Compatibility with Medverse_FinalBackend
+----------------------------------------
+The Angular frontend submits Help & Support concerns to /api/v1/support/tickets when
+v2.0 is running. If the older Medverse_FinalBackend is running and the endpoint does
+not exist, the frontend still completes the interaction using local fallback storage.
+Existing healthcare endpoints remain unchanged.
+
+Complete code for new files
+---------------------------
+
+SupportTicket.java
+```
+package com.tcs.medverse.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "support_ticket", schema = "dev")
+public class SupportTicket {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long ticketId;
+    private String userId;
+    private String userRole;
+    private String category;
+    private String status;
+    @Column(columnDefinition = "TEXT")
+    private String message;
+    private LocalDateTime createdAt;
+    @PrePersist
+    public void prePersist() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+        if (status == null || status.isBlank()) {
+            status = "OPEN";
+        }
+    }
+    public Long getTicketId() { return ticketId; }
+    public void setTicketId(Long ticketId) { this.ticketId = ticketId; }
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
+    public String getUserRole() { return userRole; }
+    public void setUserRole(String userRole) { this.userRole = userRole; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+}
+```
+
+SupportTicketCreateRequest.java
+```
+package com.tcs.medverse.dto;
+
+public class SupportTicketCreateRequest {
+    private String category;
+    private String message;
+    private String userRole;
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+    public String getUserRole() { return userRole; }
+    public void setUserRole(String userRole) { this.userRole = userRole; }
+}
+```
+
+SupportTicketResponse.java
+```
+package com.tcs.medverse.dto;
+
+public class SupportTicketResponse {
+    private Long ticketId;
+    private String userId;
+    private String userRole;
+    private String category;
+    private String message;
+    private String status;
+    private String createdAt;
+    public Long getTicketId() { return ticketId; }
+    public void setTicketId(Long ticketId) { this.ticketId = ticketId; }
+    public String getUserId() { return userId; }
+    public void setUserId(String userId) { this.userId = userId; }
+    public String getUserRole() { return userRole; }
+    public void setUserRole(String userRole) { this.userRole = userRole; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public String getCreatedAt() { return createdAt; }
+    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+}
+```
+
+SupportTicketRepository.java
+```
+package com.tcs.medverse.repository;
+
+import com.tcs.medverse.entity.SupportTicket;
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+
+public interface SupportTicketRepository extends JpaRepository<SupportTicket, Long> {
+    List<SupportTicket> findByStatusIgnoreCaseOrderByCreatedAtDesc(String status);
+    List<SupportTicket> findAllByOrderByCreatedAtDesc();
+    long countByStatusIgnoreCase(String status);
+}
+```
+
+SupportTicketService.java and SupportTicketController.java contain the ticket creation,
+mapping, listing, and validation logic. AdminService.java injects SupportTicketService,
+adds getSupportTickets(status), and maps open ticket count into DashboardStatsDto.
+AdminController.java exposes GET /api/v1/admin/support-tickets.
+
+Verification
+------------
+Medverse_Backend_v2.0:
+  .\mvnw.cmd test
+  Result: BUILD SUCCESS, Tests run: 572, Failures: 0, Errors: 0, Skipped: 0
+
+Medverse_FinalBackend:
+  .\mvnw.cmd test
+  Result: BUILD SUCCESS, Tests run: 572, Failures: 0, Errors: 0, Skipped: 0

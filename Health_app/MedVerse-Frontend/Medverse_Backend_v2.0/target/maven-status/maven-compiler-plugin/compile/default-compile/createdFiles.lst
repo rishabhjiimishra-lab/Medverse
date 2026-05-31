@@ -1,0 +1,8 @@
+com\tcs\medverse\repository\SupportTicketRepository.class
+com\tcs\medverse\controller\SupportTicketController.class
+com\tcs\medverse\dto\SupportTicketResponse.class
+com\tcs\medverse\dto\SupportTicketCreateRequest.class
+com\tcs\medverse\config\SchemaCompatibilityConfig.class
+com\tcs\medverse\service\SupportTicketService.class
+com\tcs\medverse\util\UserIdGenerator$1.class
+com\tcs\medverse\entity\SupportTicket.class
